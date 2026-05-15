@@ -21,7 +21,7 @@ If a host doesn't support one of these as a first-class primitive, the package d
 | Host | Package | MCP | Subagents | Hooks | Headless | Status |
 |---|---|---|---|---|---|---|
 | Claude Code (Anthropic) | [`@agenticmail/claudecode`](https://github.com/agenticmail/agenticmail/tree/main/packages/claudecode) | ✅ native | ✅ native | ✅ native | ✅ SDK | **Shipping** (0.2.8) |
-| Codex CLI (OpenAI) | `@agenticmail/codex` (planned) | TBD | TBD | ✅ native (8 events) | TBD | [Researched](Integration-Codex) |
+| Codex CLI (OpenAI) | `@agenticmail/codex` (planned) | ✅ native (TOML) | ✅ `spawn_agent` | ✅ native (8 events, **byte-compat with Claude Code**) | ✅ `@openai/codex-sdk` | [Researched](Integration-Codex) |
 | Grok Build (xAI) | `@agenticmail/grok-build` (planned) | ✅ announced | ✅ native | ✅ native (17 events) | ✅ ACP / `-p` | [Researched](Integration-Grok-Build) |
 | Hermes Agent (Nous Research) | `@agenticmail/hermes` (planned) | ✅ native | ✅ `delegate_task` | ✅ native (richer than CC) | ✅ Python SDK | [Researched](Integration-Hermes) |
 

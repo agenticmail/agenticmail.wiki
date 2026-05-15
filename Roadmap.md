@@ -8,7 +8,7 @@
 
 The Claude Code integration (`@agenticmail/claudecode`) is now a known good template. The plan is to ship parity packages for three other agentic CLIs:
 
-- **`@agenticmail/codex`** — OpenAI Codex CLI. Codex deliberately mirrors Claude Code's hook surface (literally the same event names: `SessionStart`, `UserPromptSubmit`, `Stop`, `PreToolUse`, `PostToolUse`, `PreCompact`, `PostCompact`, `PermissionRequest`), so the port is ~85% code reuse. See [Integration: Codex](Integration-Codex).
+- **`@agenticmail/codex`** — OpenAI Codex CLI. Codex deliberately mirrors Claude Code's hook ABI (the Rust crate is literally named `ClaudeHooksEngine`) and ships an official `@openai/codex-sdk` npm package that's a near-direct analog of `@anthropic-ai/claude-agent-sdk`. **~90% architectural overlap** — highest of the three. Estimated effort: ~1 week to a shippable v1. See [Integration: Codex](Integration-Codex).
 - **`@agenticmail/grok-build`** — xAI Grok Build CLI (shipped 2026-05-14, closed beta behind SuperGrok Heavy). Announced to support MCP, sub-agents, plugins, hooks, and skills "out of the box." Schema confirmed via the community proxy `superagent-ai/grok-cli` since the closed beta requires a $300/mo subscription to validate paths. ~80% architectural overlap. See [Integration: Grok Build](Integration-Grok-Build).
 - **`@agenticmail/hermes`** — Nous Research Hermes Agent (the runtime, **not** the Hermes model family). Python-native, first-class MCP, lifecycle hooks (richer than Claude Code's), `delegate_task` sub-agent primitive, importable Python SDK. Distribution: `pip install hermes-agent-agenticmail`. Already ships an "email" gateway adapter we'll need to disambiguate against. See [Integration: Hermes](Integration-Hermes).
 
