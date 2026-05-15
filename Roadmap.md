@@ -4,15 +4,15 @@
 
 ## Near-term (the next 2-4 weeks)
 
-### 1. Multi-host integrations — **Researched**
+### 1. Multi-host integrations — **2/4 shipping**
 
-The Claude Code integration (`@agenticmail/claudecode`) is now a known good template. The plan is to ship parity packages for three other agentic CLIs:
+The Claude Code integration (`@agenticmail/claudecode`) was the reference template; Codex shipped 2026-05-14 with ~90% architectural reuse. Two more on the agenda:
 
-- **`@agenticmail/codex`** — OpenAI Codex CLI. Codex deliberately mirrors Claude Code's hook ABI (the Rust crate is literally named `ClaudeHooksEngine`) and ships an official `@openai/codex-sdk` npm package that's a near-direct analog of `@anthropic-ai/claude-agent-sdk`. **~90% architectural overlap** — highest of the three. Estimated effort: ~1 week to a shippable v1. See [Integration: Codex](Integration-Codex).
-- **`@agenticmail/grok-build`** — xAI Grok Build CLI (shipped 2026-05-14, closed beta behind SuperGrok Heavy). Announced to support MCP, sub-agents, plugins, hooks, and skills "out of the box." Schema confirmed via the community proxy `superagent-ai/grok-cli` since the closed beta requires a $300/mo subscription to validate paths. ~80% architectural overlap. See [Integration: Grok Build](Integration-Grok-Build).
-- **`@agenticmail/hermes`** — Nous Research Hermes Agent (the runtime, **not** the Hermes model family). Python-native, first-class MCP, lifecycle hooks (richer than Claude Code's), `delegate_task` sub-agent primitive, importable Python SDK. Distribution: `pip install hermes-agent-agenticmail`. Already ships an "email" gateway adapter we'll need to disambiguate against. See [Integration: Hermes](Integration-Hermes).
+- ✅ **`@agenticmail/codex`** — OpenAI Codex CLI. **Shipped** at 0.1.5 (2026-05-15). Codex deliberately mirrors Claude Code's hook ABI (the Rust crate is literally named `ClaudeHooksEngine`) and ships an official `@openai/codex-sdk` npm package that's a near-direct analog of `@anthropic-ai/claude-agent-sdk`. ~90% architectural overlap delivered as predicted. See [Integration: Codex](Integration-Codex).
+- ⏳ **`@agenticmail/grok-build`** — xAI Grok Build CLI (shipped 2026-05-14, closed beta behind SuperGrok Heavy). Announced to support MCP, sub-agents, plugins, hooks, and skills "out of the box." Schema confirmed via the community proxy `superagent-ai/grok-cli` since the closed beta requires a $300/mo subscription to validate paths. ~80% architectural overlap. See [Integration: Grok Build](Integration-Grok-Build).
+- ⏳ **`@agenticmail/hermes`** — Nous Research Hermes Agent (the runtime, **not** the Hermes model family). Python-native, first-class MCP, lifecycle hooks (richer than Claude Code's), `delegate_task` sub-agent primitive, importable Python SDK. Distribution: `pip install hermes-agent-agenticmail`. Already ships an "email" gateway adapter we'll need to disambiguate against. See [Integration: Hermes](Integration-Hermes).
 
-These three integrations share roughly 70% of the work — the dispatcher core, the catch-up scan, the persistence layer, the capabilities blurb. We'll factor out a `@agenticmail/host-toolkit` shared library to keep all four integrations DRY.
+The two remaining integrations share roughly 70% of the work with what's already shipped. Now that two host packages exist side-by-side, the `@agenticmail/host-toolkit` shared library has earned its keep — pulling the dispatcher core / catch-up scan / persistence layer / wake-budget / capabilities-blurb generator into one place before a third copy appears is the immediate next refactor.
 
 ### 2. Dispatcher hardening carryovers from 0.9.x
 
@@ -32,11 +32,18 @@ Items deliberately deferred from the 0.9.x cycle because they weren't actively b
 
 ### 4. Cross-host coordination
 
-Once we have three different host integrations shipping, the interesting question becomes: *can a Claude Code agent and a Codex agent and a Hermes agent collaborate on the same email thread, each running in its own native host?* The mail layer is already host-agnostic — it's just SMTP/IMAP/HTTP. The remaining work is:
+Two-host coordination shipped in 0.9.20 — Claude Code and Codex now run side-by-side on one machine, each watching only its own teammates. The interesting question for the next phase: *can a Claude Code agent and a Codex agent and a Hermes agent collaborate on the same email thread, each running in its own native host?* Already-shipped infrastructure:
 
-- A `host-fingerprint` field on each account (`metadata.host = 'claudecode' | 'codex' | 'grok-build' | 'hermes' | 'unknown'`) so the dispatcher knows which daemon owns which inbox.
-- A single multi-host PM2 ecosystem file the user can drop into `~/.agenticmail/` to spawn the right dispatcher per agent.
-- Health-check parity so `check_activity` shows "vesper (claudecode) — working" vs "orion (codex) — working" in one view.
+- ✅ `metadata.host` field on every account (`'claudecode' | 'codex'` today, `'grok-build' | 'hermes'` as those integrations land), auto-stamped by MCP `create_account` via `AGENTICMAIL_MCP_HOST` env var.
+- ✅ Dispatcher cross-host filter (`shouldWatch`) so each daemon only watches its own inbox.
+- ✅ Web UI host badges + per-host avatars so the operator can see which host owns which agent at a glance.
+
+Remaining work:
+
+- A single multi-host PM2 ecosystem file the user can drop into `~/.agenticmail/` to spawn every host's dispatcher in one shot.
+- Health-check parity so `check_activity` shows "vesper (claudecode) — working" vs "orion (codex) — working" in one view (the metadata is already on every account; the activity registry just needs to surface it).
+- Cross-host thread audit trail in the web UI: visualize which host took each turn in a multi-host thread, so the operator can spot misrouting.
+- Tighten dispatcher's `shouldWatch` from "watch unclaimed" to "watch only mine" once telemetry shows the MCP env-var auto-stamp is universally present.
 
 ### 5. Persistent agent personas + role library
 

@@ -1,6 +1,44 @@
 # Integration: Codex CLI (OpenAI)
 
-> **Status:** Researched, not yet built. Package will be `@agenticmail/codex` (npm-global, parity with `@agenticmail/claudecode`). **~90% architectural overlap with the Claude Code integration — the highest of the three planned hosts.**
+> **Status:** **Shipping** as [`@agenticmail/codex`](https://www.npmjs.com/package/@agenticmail/codex) (latest 0.1.5, published 2026-05-15). The plan documented below is what was implemented; this page now records both the plan and the actual implementation details.
+
+## Implementation status (2026-05-15)
+
+| Surface | Shipped | Notes |
+|---|---|---|
+| Installer | ✅ | `agenticmail-codex install`. Writes `~/.codex/config.toml` (`[mcp_servers.agenticmail]` + `[features.multi_agent_v2]`), `~/.codex/hooks.json`, and one `.toml` per owned AgenticMail account in `~/.codex/agents/`. |
+| Uninstaller | ✅ | `agenticmail-codex uninstall [--purge-bridge]`. Removes the MCP block + hook entries + owned subagent files; optionally deletes the codex bridge account. |
+| Status | ✅ | `agenticmail-codex status [--json]`. Reports state (`installed` / `partial` / `not_installed`), bridge existence, MCP registration, dispatcher PM2 status. |
+| Tuning | ✅ | `agenticmail-codex tune [--max-concurrent N --max-wakes-per-thread N --wake-window-ms N --wake-coalesce-ms N --sync-ms N --reset --json]`. Writes `~/.agenticmail/dispatcher.json`. |
+| Claim CLI | ✅ | `agenticmail-codex claim <name> [--all --unclaim --json]`. Sets `metadata.host = 'codex'` on the named accounts so the codex dispatcher (and only the codex dispatcher) watches them. |
+| Hook engine compatibility | ✅ confirmed | Codex's `ClaudeHooksEngine` Rust crate accepts the Claude Code hook JSON shape verbatim. The same `mail-hook.js` binary registers under `~/.codex/hooks.json` and `~/.claude/settings.json` with no changes to the script. |
+| Dispatcher | ✅ | `agenticmail-codex-dispatcher` PM2 daemon. Uses `@openai/codex-sdk`'s `new Codex().startThread().run(prompt)` where the Claude Code dispatcher uses `claude-agent-sdk`'s `query()`. Same SSE channel-per-account architecture, same per-agent serialization, same wake-budget, same catch-up scan on restart. |
+| Subagent file format | ✅ | `~/.codex/agents/agenticmail-<name>.toml` with `name`, `description`, `developer_instructions`, `model`. `developer_instructions` carries the same persona body the Claude Code package generates, transformed from markdown-with-YAML-frontmatter to TOML-with-heredoc once at install time. |
+| MCP env-var auto-stamp | ✅ | Installer writes `AGENTICMAIL_MCP_HOST=codex` into the MCP server's env block in `config.toml`. Every account created from a Codex session via `create_account` gets `metadata.host='codex'` automatically. |
+| Bridge host stamp | ✅ (since 0.1.5) | The codex bridge account is itself stamped `metadata.host='codex'` by the installer (it's created via the master API, not MCP, so the env-var path doesn't apply). |
+| Strict subagent ownership | ✅ (since 0.1.5) | `selectExposableAgents` exposes ONLY accounts where `metadata.host === 'codex'`. A fresh Codex install on a machine with Claude Code already set up writes ZERO teammate subagent files — Codex starts with an empty roster and builds its own. |
+| `@agenticmail/host-toolkit` shared library | ❌ not yet | Both host packages still have their own copies of the dispatcher core. Refactor planned once Grok Build joins. |
+
+### Versions shipped
+
+- `0.1.0` (2026-05-14) — initial shipping release. Workaround: bridge role was `'assistant'` because the API hadn't accepted `'bridge'` yet.
+- `0.1.1` — codex install role-bug fix (kept the 'assistant' workaround explicit).
+- `0.1.2` (2026-05-15) — reverted bridge role to `'bridge'` once `@agenticmail/core 0.9.3` added it to `AGENT_ROLES`. Added auto-migration of legacy `'assistant'` bridges.
+- `0.1.3` (2026-05-15) — cross-host dispatcher filter, host-ownership awareness.
+- `0.1.4` (2026-05-15) — installer stamps `metadata.host='codex'` on the bridge itself + filter recognizes `metadata.bridge===true`.
+- `0.1.5` (2026-05-15) — strict ownership: install-time roster only includes accounts with `metadata.host === 'codex'`. Unclaimed accounts no longer auto-inherited.
+
+### Known limitations carried into the next milestone
+
+- The dispatcher's `shouldWatch` still falls through to "watch" on unclaimed accounts (no `metadata.host`), matching the Claude Code dispatcher's back-compat behavior. The install-time filter is strict; dispatcher-time isn't. Plan: tighten in 0.10 after telemetry shows the MCP env-var auto-stamp is universally present.
+- `@openai/codex-sdk` is a peer dep (not a hard dep) — the installer requires the user to have `npm install -g @openai/codex` separately. We considered bundling the SDK but the version coupling is tighter than we want.
+- No `@agenticmail/host-toolkit` shared library yet. The dispatcher / catch-up / state-persistence code is duplicated between `@agenticmail/claudecode` and `@agenticmail/codex`. Worth the duplication for two hosts; will be refactored when a third host joins.
+
+---
+
+## Original research notes — kept for context
+
+> **(Below this point is the original pre-shipping design doc.)** ~90% architectural overlap with the Claude Code integration — the highest of the three planned hosts.
 
 ## Reality check
 

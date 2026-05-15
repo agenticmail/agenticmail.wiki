@@ -10,7 +10,7 @@ The repo is a TypeScript monorepo. It ships an HTTP API, an IMAP/SMTP server (St
 
 | | |
 |---|---|
-| [Current milestone (0.9.x)](Current-Milestone) | What's shipped through 0.9.14 |
+| [Current milestone (0.9.x)](Current-Milestone) | What's shipped through 0.9.23 |
 | [Roadmap](Roadmap) | What we're building next |
 | [Architecture](Architecture) | How the pieces fit together |
 | [Host integrations](Host-Integrations) | Plans for Codex CLI, Grok Build, Hermes Agent |
@@ -21,11 +21,12 @@ The repo is a TypeScript monorepo. It ships an HTTP API, an IMAP/SMTP server (St
 
 | Package | What it is | Latest |
 |---|---|---|
-| `@agenticmail/core` | SDK — IMAP/SMTP receiver, mail parser, thread cache, agent memory store | 0.9.2 |
-| `@agenticmail/api` | HTTP API server (Express). Auth, mail routes, SSE event bus, dispatcher activity registry | 0.9.11 |
-| `@agenticmail/mcp` | MCP server. Surfaces 60+ tools to any MCP-compatible LLM client | 0.9.2 |
-| `@agenticmail/claudecode` | Anthropic Claude Code integration. MCP install, subagent registration, mail-hook, dispatcher daemon | 0.2.8 |
-| `@agenticmail/cli` | `agenticmail` command — setup, runtime entry point | 0.9.14 |
+| `@agenticmail/core` | SDK — IMAP/SMTP receiver, mail parser, thread cache, agent memory store, `bridge` role | 0.9.3 |
+| `@agenticmail/api` | HTTP API server (Express). Auth, mail routes, SSE event bus, dispatcher activity registry, host-ownership endpoints, per-host avatar registry | 0.9.16 |
+| `@agenticmail/mcp` | MCP server. Surfaces 60+ tools to any MCP-compatible LLM client; auto-stamps `metadata.host` from `AGENTICMAIL_MCP_HOST` | 0.9.4 |
+| `@agenticmail/claudecode` | Anthropic Claude Code integration. MCP install, subagent registration, mail-hook, dispatcher daemon, claim CLI | 0.2.13 |
+| `@agenticmail/codex` | OpenAI Codex CLI integration. TOML config writers, `spawn_agent` subagent files, lifecycle hooks, codex-sdk dispatcher | 0.1.5 |
+| `@agenticmail/cli` | `agenticmail` command — setup, runtime entry point. Ships wrapper bins so a single global install puts `agenticmail`, `agenticmail-claudecode`, and `agenticmail-codex` on PATH | 0.9.23 |
 
 ## Where to start
 
@@ -36,4 +37,6 @@ The repo is a TypeScript monorepo. It ships an HTTP API, an IMAP/SMTP server (St
 
 ## Status (as of 2026-05-15)
 
-Production-ready for single-host Claude Code use. Multi-host integrations (Codex CLI, Grok Build, Hermes Agent) are in research → planning. Wake-thrash, restart-recovery, and web-UI scalability problems all fixed across 0.9.x. See [Current Milestone](Current-Milestone) for the full ledger of what shipped in the last 24 hours.
+**Production-ready for co-installed Claude Code + Codex CLI** on a single machine. Each host owns its own teammates via `metadata.host`; dispatchers filter on ownership so a reply addressed to a Codex-owned account fires exactly one worker (under Codex's SDK), and vice versa. The `claim` CLI lets the operator retro-tag legacy accounts to settle ownership.
+
+Wake-thrash, restart-recovery, web-UI scalability, dispatcher cross-host coordination, and per-account host ownership are all shipped. Grok Build and Hermes Agent integrations remain on the roadmap. See [Current Milestone](Current-Milestone) for the full ledger of what shipped across 0.9.x, and [Host Integrations](Host-Integrations) for the multi-host architecture.
